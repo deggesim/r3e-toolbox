@@ -12,11 +12,13 @@ npm run build            # TypeScript + Vite production build → out/
 npm run build:electron   # Full Electron app: clean + build + electron-builder → Windows NSIS + portable
 npm run build:electron:ci # Same but skips publish step (for CI)
 npm run lint             # ESLint checks
+npm run typecheck        # TypeScript checks (the build does not run them)
+npm test                 # Vitest unit tests (*.test.ts next to the code)
 npm run clean            # Clean dist/ directory
 npm run preview          # Preview Vite production build in browser
 ```
 
-**QA Agents** (AI-based, no traditional unit tests):
+**QA Agents** (AI-based, in addition to the unit tests):
 
 ```bash
 npm run agent:help                 # List all available agents
@@ -52,9 +54,9 @@ The app runs as either an Electron desktop app or a web browser app. File I/O is
 - **Electron mode**: Native file dialogs, auto-detects game files, uses IPC bridge (`src/main/index.ts` + `src/preload/index.ts`). Context isolation + sandbox enabled — no `nodeIntegration`.
 - **Web mode**: Falls back to browser File API. Cannot auto-load from filesystem.
 
-IPC channels: `dialog:openFile`, `dialog:openDirectory`, `dialog:saveFile`, `fs:readFile`, `fs:writeFile`, `fs:writeFileBase64`, `fs:readdir`, `fs:getTempDir`, `fs:deleteDirectory`, `fs:create7zArchive`, `app:findR3eDataFile`, `app:findAiadaptationFile`, `app:showItemInFolder`, `app:openExternal`, `store:get/set/delete`, `log:info/error/warn/debug/getPath`.
+IPC channels: `dialog:openFile`, `dialog:openDirectory`, `dialog:saveFile`, `fs:readFile`, `fs:writeFile`, `fs:writeFileBase64`, `fs:readdir`, `fs:getTempDir`, `fs:deleteDirectory`, `fs:create7zArchive`, `app:findR3eDataFile`, `app:findAiadaptationFile`, `app:showItemInFolder`, `app:openExternal`, `results:watch`, `results:stopWatching`, `store:get/set/delete`, `log:info/error/warn/debug/getPath`.
 
-IPC types are centralized in [`src/shared/ipc-contracts.ts`](src/shared/ipc-contracts.ts) — use `IpcChannels` for invoke/handle and `IpcEvents` for push events (e.g., `navigate-to`, `update-download-progress`).
+IPC types are centralized in [`src/shared/ipc-contracts.ts`](src/shared/ipc-contracts.ts) — use `IpcChannels` for invoke/handle and `IpcEvents` for push events (e.g., `navigate-to`, `results:file`, `update-download-progress`).
 
 ### Storage: electron-store vs localStorage
 
@@ -81,7 +83,12 @@ aiadaptation.xml → xmlParser.ts → Database → databaseProcessor.ts → gene
 [src/renderer/utils/standingsCalculator.ts](src/renderer/utils/standingsCalculator.ts) is the **single source of truth** for penalty-aware standings — its `buildDriverStandings` / `buildTeamStandings` / `buildVehicleStandings` (and `calculateChampionshipStandings` for the "Championships Won" stat) are consumed by both the detail page **and** the HTML generator. Don't recompute standings elsewhere.
 
 - **Single sort chokepoint**: all finishing positions flow through `getSortedRaceSlots()` ([src/renderer/utils/humanPlayerUtils.ts](src/renderer/utils/humanPlayerUtils.ts)), which applies `RaceSlot.timePenaltySeconds`. Never sort race slots ad hoc — add penalty there so positions/points stay consistent.
+- **Entry identity**: `buildDriverStandings` groups by driver name. Pass `byLivery` only when every car keeps its livery all season: RaceRoom reuses names such as "Guest Driver" on many liveries.
 - **Optional penalty model fields**: `ChampionshipEntry.pointsSystem`, `RaceSlot.timePenaltySeconds`, `RaceSlot.pointsPenalty` are all optional — old persisted/backup championships must still load. Points penalties deduct from the season total (not per-race).
+
+### Automatic Result Import (Electron only)
+
+`src/main/resultWatcher.ts` polls RaceRoom's results folder and pushes the raw text of every race that ends after the start (`results:file`). It never parses results: the renderer does, through `parseResultText` ([src/renderer/utils/raceResultParser.ts](src/renderer/utils/raceResultParser.ts)). Use the `useResultWatcher` hook to consume it.
 
 ### Configuration
 

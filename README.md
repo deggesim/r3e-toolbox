@@ -80,6 +80,7 @@ Analyzes RaceRoom race result files and generates championship standings with vi
 - **Asset Caching**: Automatically caches downloaded icons in persistent storage to avoid repeated network requests
 - **Smart Cache Management**: Shows cache status (💾 Cached) and provides "Clear cache" button to reset on demand
 - **Batch Result Parsing**: Processes multiple race result files from a folder simultaneously
+- **Automatic Import** (desktop app): Adds every race to the list as soon as RaceRoom writes its result
 - **Multi-file Server Event Import**: Import multiple dedicated-server event files in a single pick; each file becomes a separate race
 - **Championship Standings**: Calculates points, positions, and statistics across all races
 - **HTML Export**: Generates formatted, standalone HTML file with embedded styles and icons
@@ -439,6 +440,7 @@ src/
 │   ├── FloatingProcessingLog.tsx # Global processing log UI
 │   ├── LoggingSection.tsx        # App logs UI (Electron only)
 │   ├── UpdateProgressNotification.tsx # Auto-update progress UI
+│   ├── ResultWatchControl.tsx    # Automatic result import control (Electron only)
 │   └── SectionTitle.tsx          # Section title styling
 │
 ├── hooks/
@@ -446,7 +448,8 @@ src/
 │   ├── useElectronAPI.ts         # Electron IPC bridge (auto file detection)
 │   ├── useLogger.ts              # Logging helper (Electron + web fallback)
 │   ├── useProcessingLog.ts       # Legacy processing log hook
-│   └── useResolveCarInfo.ts      # Car info resolver
+│   ├── useResolveCarInfo.ts      # Car info resolver
+│   └── useResultWatcher.ts       # Automatic result import (Electron only)
 │
 ├── store/
 │   ├── championshipStore.ts      # Saved championships (persistent storage)
