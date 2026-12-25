@@ -18,9 +18,13 @@ import {
   Spinner,
 } from "react-bootstrap";
 import { Link } from "react-router-dom";
+import ResultWatchControl from "../components/ResultWatchControl";
 import SectionTitle from "../components/SectionTitle";
+import { useElectronAPI } from "../hooks/useElectronAPI";
 import { useResolveCarInfo } from "../hooks/useResolveCarInfo";
+import { useResultWatcher } from "../hooks/useResultWatcher";
 import { useChampionshipStore } from "../store/championshipStore";
+import { useConfigStore } from "../store/configStore";
 import { useGameDataStore } from "../store/gameDataStore";
 import { useLeaderboardAssetsStore } from "../store/leaderboardAssetsStore";
 import { useProcessingLogStore } from "../store/processingLogStore";
@@ -30,7 +34,7 @@ import {
   fetchLeaderboardAssets,
   fetchLeaderboardAssetsWithCache,
 } from "../utils/leaderboardAssets";
-import { parseResultFiles } from "../utils/raceResultParser";
+import { parseResultFiles, parseResultText } from "../utils/raceResultParser";
 import {
   extractServerEventAlias,
   isServerEventFormat,
@@ -168,6 +172,26 @@ const BuildResultsDatabase = () => {
   const serverEventInputRef = useRef<HTMLInputElement>(null);
   const [serverEventFiles, setServerEventFiles] = useState<File[]>([]);
   const addLog = useProcessingLogStore((state) => state.addLog);
+  const { isElectron, openDirectory } = useElectronAPI();
+  const resultsDirectory = useConfigStore(
+    (state) => state.config.resultsDirectory,
+  );
+  const setConfig = useConfigStore((state) => state.setConfig);
+
+  const resultWatcher = useResultWatcher((file) => {
+    if (!gameData) return;
+    const races = parseResultText(file.fileName, file.content, gameData);
+    if (!races) {
+      addLog(
+        "warning",
+        `New file is not a readable race result: ${file.fileName}`,
+        faExclamationTriangle,
+      );
+      return;
+    }
+    setParsedRaces((current) => [...current, ...races]);
+    addLog("success", `Race imported: ${races[0].trackname}`, faCheck);
+  });
 
   // Use store to read cached assets
   const cachedAssets = useLeaderboardAssetsStore((state) => state.assets);
@@ -262,6 +286,13 @@ const BuildResultsDatabase = () => {
       }
     } else {
       setParsedRaces([]);
+    }
+  };
+
+  const onWatchFolderChosen = async () => {
+    const directory = await openDirectory();
+    if (directory && (await resultWatcher.start(directory))) {
+      setConfig({ resultsDirectory: directory });
     }
   };
 
@@ -642,6 +673,13 @@ const BuildResultsDatabase = () => {
                   Race1.txt, Race2.txt, etc.)
                 </Form.Text>
               </Form.Group>
+              {isElectron && (
+                <ResultWatchControl
+                  watcher={resultWatcher}
+                  onStart={() => resultWatcher.start(resultsDirectory)}
+                  onChooseFolder={onWatchFolderChosen}
+                />
+              )}
               <Alert variant="secondary" className="py-2 mb-3">
                 {resultsSummary}
                 {parsedRaces.length > 0 && (

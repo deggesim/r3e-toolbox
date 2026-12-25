@@ -175,6 +175,7 @@ Generate professional championship standings with car and track icons from offic
 - All races in that folder are automatically analyzed
 - Shows count of successfully parsed races
 - Warnings appear for unrecognized tracks or vehicle classes
+- **Desktop app**: click **"Import new races automatically"** before you race. Every race that finishes while the page is open is added to the list, ready to be saved
 - **Important**: If you select a championship alias that already exists, the new races will be **added to the existing championship** (merged, not replaced)
 
 #### Importing Dedicated-Server Event Files

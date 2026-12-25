@@ -14,6 +14,9 @@ export const CFG = {
   aiNumLevels: 5, // Number of AI levels to apply around the selected level
   aiSpacing: 1, // Step between AI levels when applying changes
 
+  // Folder watched for new race results; empty = RaceRoom's default folder
+  resultsDirectory: "",
+
   // Logging preferences
   autoOpenLogs: true, // Auto-open logs panel when new messages are added
   showLogs: true, // Show logs panel at all
