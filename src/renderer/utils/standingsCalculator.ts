@@ -9,13 +9,31 @@ import {
   DEFAULT_POINTS_SYSTEM,
   type ParsedRace,
   type RaceDatabase,
+  type RaceSlot,
 } from "../types/raceResults";
 import { getHumanDriverName, getSortedRaceSlots } from "./humanPlayerUtils";
 
-/** Race position for a driver (1-based), or null if they did not finish. */
-const racePositionOf = (race: ParsedRace, driver: string): number | null => {
+/** Tells which championship entry a race slot belongs to. */
+export type IdentifySlot = (slot: RaceSlot) => string;
+
+/** Default identity: a driver keeps one entry even when changing car or livery. */
+const byDriverName: IdentifySlot = (slot) => slot.driver;
+
+/**
+ * Identity for fields where every car keeps its livery all season.
+ * RaceRoom reuses names such as "Guest Driver" on many liveries.
+ */
+export const byLivery: IdentifySlot = (slot) =>
+  slot.liveryId === undefined ? slot.driver : `livery:${slot.liveryId}`;
+
+/** Race position for an entry (1-based), or null if it did not finish. */
+const racePositionOf = (
+  race: ParsedRace,
+  key: string,
+  identify: IdentifySlot = byDriverName,
+): number | null => {
   const sorted = getSortedRaceSlots(race.slots);
-  const index = sorted.findIndex((s) => s.driver === driver);
+  const index = sorted.findIndex((s) => identify(s) === key);
   return index >= 0 && (sorted[index].totalTime || sorted[index].finishTime)
     ? index + 1
     : null;
@@ -64,23 +82,29 @@ export interface ChampionshipStanding {
  * with countback tiebreaker (most wins, then most 2nd places, etc.).
  */
 const sortByPointsAndCountback = <
-  T extends { driver: string; points: number; positions: number[] },
+  T extends {
+    key?: string;
+    driver: string;
+    points: number;
+    positions: number[];
+  },
 >(
   entries: T[],
   maxPositions: number,
 ): T[] => {
+  const keyOf = (entry: T): string => entry.key ?? entry.driver;
   const posCounts = new Map<string, Map<number, number>>();
   for (const d of entries) {
     const counts = new Map<number, number>();
     for (const p of d.positions) counts.set(p, (counts.get(p) || 0) + 1);
-    posCounts.set(d.driver, counts);
+    posCounts.set(keyOf(d), counts);
   }
 
   return entries.sort((a, b) => {
     if (b.points !== a.points) return b.points - a.points;
 
-    const aCounts = posCounts.get(a.driver)!;
-    const bCounts = posCounts.get(b.driver)!;
+    const aCounts = posCounts.get(keyOf(a))!;
+    const bCounts = posCounts.get(keyOf(b))!;
     for (let position = 1; position <= maxPositions; position++) {
       const diff = (bCounts.get(position) || 0) - (aCounts.get(position) || 0);
       if (diff !== 0) return diff;
@@ -303,6 +327,8 @@ export const getBestQualifyingTimes = (
 };
 
 export interface DriverStanding {
+  /** Entry identity: the driver name, unless another one was requested. */
+  key: string;
   position: number;
   driver: string;
   vehicle: string;
@@ -320,6 +346,7 @@ export const buildDriverStandings = (
   races: ParsedRace[],
   pointsSystem: number[],
   pointsPenalties: Record<string, number> = {},
+  identify: IdentifySlot = byDriverName,
 ): DriverStanding[] => {
   const humanNames = new Set<string>();
   for (const race of races) {
@@ -330,6 +357,7 @@ export const buildDriverStandings = (
   const info = new Map<
     string,
     {
+      driver: string;
       vehicle: string;
       vehicleId?: number;
       team: string;
@@ -340,8 +368,10 @@ export const buildDriverStandings = (
 
   for (const race of races) {
     for (const slot of race.slots) {
-      if (!info.has(slot.driver)) {
-        info.set(slot.driver, {
+      const key = identify(slot);
+      if (!info.has(key)) {
+        info.set(key, {
+          driver: slot.driver,
           vehicle: slot.vehicle,
           vehicleId: slot.vehicleId,
           team: slot.team,
@@ -353,18 +383,20 @@ export const buildDriverStandings = (
   }
 
   races.forEach((race, raceIdx) => {
-    info.forEach((data, driver) => {
-      const position = racePositionOf(race, driver);
+    info.forEach((data, key) => {
+      const position = racePositionOf(race, key, identify);
       data.raceResults[raceIdx] = position;
       data.racePoints[raceIdx] = racePoints(position, pointsSystem);
     });
   });
 
   const standings: DriverStanding[] = [];
-  info.forEach((data, driver) => {
+  info.forEach((data, key) => {
+    const { driver } = data;
     const penalty = pointsPenalties[driver] ?? 0;
     const earned = data.racePoints.reduce<number>((sum, p) => sum + (p || 0), 0);
     standings.push({
+      key,
       position: 0,
       driver,
       vehicle: data.vehicle,
