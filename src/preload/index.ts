@@ -1,6 +1,9 @@
 // src/preload/index.ts
 import { contextBridge, ipcRenderer } from "electron";
-import type { IpcEvents } from "../shared/ipc-contracts";
+import type {
+  IpcEvents,
+  WatchResultsOptions,
+} from "../shared/ipc-contracts";
 
 contextBridge.exposeInMainWorld("electron", {
   openFile: (options?: unknown) => ipcRenderer.invoke("dialog:openFile", options),
@@ -26,6 +29,10 @@ contextBridge.exposeInMainWorld("electron", {
   showItemInFolder: (filePath: string) =>
     ipcRenderer.invoke("app:showItemInFolder", filePath),
 
+  watchResults: (options: WatchResultsOptions) =>
+    ipcRenderer.invoke("results:watch", options),
+  stopWatchingResults: () => ipcRenderer.invoke("results:stopWatching"),
+
   storeGet: (key: string) => ipcRenderer.invoke("store:get", key),
   storeSet: (key: string, value: unknown) =>
     ipcRenderer.invoke("store:set", key, value),
@@ -46,6 +53,15 @@ contextBridge.exposeInMainWorld("electron", {
       callback(path);
     ipcRenderer.on("navigate-to", listener);
     return () => ipcRenderer.removeListener("navigate-to", listener);
+  },
+
+  onResultFile: (callback: (file: IpcEvents["results:file"]) => void) => {
+    const listener = (
+      _e: Electron.IpcRendererEvent,
+      file: IpcEvents["results:file"],
+    ) => callback(file);
+    ipcRenderer.on("results:file", listener);
+    return () => ipcRenderer.removeListener("results:file", listener);
   },
 
   onUpdateDownloadProgress: (

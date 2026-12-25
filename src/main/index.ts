@@ -19,6 +19,7 @@ import { registerFilesystemHandlers } from "./ipc/filesystem";
 import { registerStoreHandlers }      from "./ipc/store";
 import { registerAppHandlers }        from "./ipc/app";
 import { registerLoggingHandlers }    from "./ipc/logging";
+import { registerResultsHandlers }    from "./ipc/results";
 
 const store = new Store();
 
@@ -209,6 +210,7 @@ app.on("ready", () => {
   registerFilesystemHandlers(ipcMain);
   registerStoreHandlers(ipcMain, store);
   registerAppHandlers(ipcMain);
+  registerResultsHandlers(ipcMain, () => win);
   registerLoggingHandlers(ipcMain, log, logsDir);
   initAutoUpdater(win).catch((error: Error) => {
     console.error("[main] Error initializing auto-updater:", error);

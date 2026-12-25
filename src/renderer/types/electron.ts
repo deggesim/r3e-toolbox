@@ -1,5 +1,9 @@
 // src/renderer/types/electron.ts
-import type { IpcChannels, IpcEvents } from "../../shared/ipc-contracts";
+import type {
+  IpcChannels,
+  IpcEvents,
+  WatchResultsOptions,
+} from "../../shared/ipc-contracts";
 
 declare global {
   type ElectronDialogFilter = import("../../shared/ipc-contracts").ElectronDialogFilter;
@@ -23,6 +27,9 @@ declare global {
     openExternal: (url: string) => Promise<IpcChannels["app:openExternal"]["output"]>;
     showItemInFolder: (filePath: string) => Promise<IpcChannels["app:showItemInFolder"]["output"]>;
 
+    watchResults: (options: WatchResultsOptions) => Promise<IpcChannels["results:watch"]["output"]>;
+    stopWatchingResults: () => Promise<IpcChannels["results:stopWatching"]["output"]>;
+
     storeGet: (key: string) => Promise<IpcChannels["store:get"]["output"]>;
     storeSet: (key: string, value: unknown) => Promise<IpcChannels["store:set"]["output"]>;
     storeDelete: (key: string) => Promise<IpcChannels["store:delete"]["output"]>;
@@ -34,6 +41,7 @@ declare global {
     getLogsPath: () => Promise<IpcChannels["log:getPath"]["output"]>;
 
     onNavigate: (callback: (path: IpcEvents["navigate-to"]) => void) => () => void;
+    onResultFile: (callback: (file: IpcEvents["results:file"]) => void) => () => void;
     onUpdateDownloadProgress: (callback: (data: IpcEvents["update-download-progress"]) => void) => () => void;
   };
 }
