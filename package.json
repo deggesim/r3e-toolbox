@@ -115,5 +115,11 @@
       "owner": "deggesim",
       "repo": "r3e-toolbox"
     }
+  },
+  "allowScripts": {
+    "electron@40.6.1": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.27.3": true,
+    "electron-winstaller@5.4.0": true
   }
 }
