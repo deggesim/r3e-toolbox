@@ -108,6 +108,8 @@ export interface RaceSlot {
   vehicle: string;
   /** Vehicle ID from game database. */
   vehicleId?: number;
+  /** Livery ID from game database: identifies one car on the grid. */
+  liveryId?: number;
   /** Numeric user identifier (if available). */
   userId?: number;
   /** Vehicle class name (resolved from game data). */

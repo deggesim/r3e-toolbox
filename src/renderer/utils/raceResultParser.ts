@@ -171,6 +171,7 @@ const buildSinglePlayerRaceSlot = (
     driver: driver.name,
     vehicle: vehicleName,
     vehicleId: vehicleId,
+    liveryId: driver.liveryId || undefined,
     userId: Number.isFinite(userId) ? userId : undefined,
     className: className,
     classId: classId,
@@ -219,38 +220,31 @@ const parseSinglePlayerResult = (
   };
 };
 
-export const parseResultFile = async (
-  file: File,
+/**
+ * Parses the text of a RaceRoom result file.
+ * Returns null when the file is not a result or its track is unknown.
+ */
+export const parseResultText = (
+  fileName: string,
+  text: string,
   gameData: RaceRoomData,
   ruleset: string = "default",
-): Promise<ParsedRace[] | null> => {
+): ParsedRace[] | null => {
+  const ext = fileName.toLowerCase().split(".").pop();
+  if (ext !== "json" && ext !== "txt") {
+    console.warn(`Skipping file with unsupported extension: ${fileName}`);
+    return null;
+  }
+
+  // trim() also removes a byte order mark, which JSON.parse rejects
+  const trimmed = text.trim();
+  if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) {
+    console.warn(`File doesn't appear to be JSON: ${fileName}`);
+    return null;
+  }
+
   try {
-    // Validate file extension
-    const ext = file.name.toLowerCase().split(".").pop();
-    if (ext !== "json" && ext !== "txt") {
-      console.warn(`Skipping file with unsupported extension: ${file.name}`);
-      return null;
-    }
-
-    const text = await file.text();
-
-    // Check if text looks like JSON before parsing
-    const trimmed = text.trim();
-    if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) {
-      console.warn(`File doesn't appear to be JSON: ${file.name}`);
-      return null;
-    }
-
-    let json: unknown;
-    try {
-      json = JSON.parse(text);
-    } catch (parseError) {
-      console.warn(
-        `Failed to parse JSON in file: ${file.name}`,
-        parseError instanceof Error ? parseError.message : "",
-      );
-      return null;
-    }
+    const json: unknown = JSON.parse(trimmed);
 
     // The result format is always the single-player JSON shape.
     if (
@@ -259,19 +253,19 @@ export const parseResultFile = async (
       "header" in json &&
       "drivers" in json
     ) {
-      const result = parseSinglePlayerResult(
+      const race = parseSinglePlayerResult(
         json as RaceResult,
         gameData,
         ruleset,
       );
-      return result ? [result] : null;
+      return race ? [{ ...race, filename: fileName }] : null;
     }
 
-    console.warn(`Unknown or unsupported result format in ${file.name}`);
+    console.warn(`Unknown or unsupported result format in ${fileName}`);
     return null;
   } catch (error) {
-    console.error(
-      `Error parsing result file: ${file.name}`,
+    console.warn(
+      `Failed to parse result file: ${fileName}`,
       error instanceof Error ? error.message : "",
     );
     return null;
@@ -286,12 +280,19 @@ export const parseResultFiles = async (
   const allRaces: ParsedRace[] = [];
 
   for (const file of files) {
-    const races = await parseResultFile(file, gameData, ruleset);
-    if (races) {
-      races.forEach((race) => {
-        race.filename = file.name;
-      });
-      allRaces.push(...races);
+    try {
+      const races = parseResultText(
+        file.name,
+        await file.text(),
+        gameData,
+        ruleset,
+      );
+      if (races) allRaces.push(...races);
+    } catch (error) {
+      console.error(
+        `Error reading result file: ${file.name}`,
+        error instanceof Error ? error.message : "",
+      );
     }
   }
 
