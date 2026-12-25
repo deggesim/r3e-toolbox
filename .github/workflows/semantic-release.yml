@@ -47,6 +47,12 @@ jobs:
       - name: Run lint
         run: npm run lint
 
+      - name: Check types
+        run: npm run typecheck
+
+      - name: Run unit tests
+        run: npm test
+
       - name: Build project
         run: npm run build
 

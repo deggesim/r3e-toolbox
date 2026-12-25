@@ -15,6 +15,8 @@
     "build:electron": "npm run clean && electron-vite build && electron-builder",
     "build:electron:ci": "npm run clean && electron-vite build && electron-builder --publish never",
     "lint": "eslint .",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
     "preview": "electron-vite preview",
     "agent:help": "ts-node agents/runner.ts",
     "agent:all": "ts-node agents/runner.ts --agent all",
@@ -82,6 +84,7 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.56.1",
     "vite": "^7.3.1",
+    "vitest": "^5.1.2",
     "wait-on": "^9.0.4"
   },
   "build": {
