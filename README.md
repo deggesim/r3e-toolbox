@@ -360,7 +360,7 @@ aiadaptation.xml
 
 - Builds normalized `Database` structure: `classes[id].tracks[id].ailevels[level]`
 - Implements linear least-squares regression fitting
-- Validates fit quality: rejects non-monotonic predictions and deviations > `testMaxTimePct`
+- Validates fit quality: rejects non-monotonic predictions, deviations > `testMaxTimePct`, fewer than 3 distinct AI levels, and predictions ≤ 0 anywhere in the output range
 - Returns `Database` with lap time generator functions
 
 #### 3. **Fitting Algorithm** (`src/utils/fitting.ts`)
