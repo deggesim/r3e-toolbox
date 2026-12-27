@@ -73,7 +73,7 @@ aiadaptation.xml → xmlParser.ts → Database → databaseProcessor.ts → gene
 
 - **Critical**: R3E XML has single `<element>` vs multiple `<element>` at same level. Always use `toArray()` normalization ([src/renderer/utils/xmlParser.ts](src/renderer/utils/xmlParser.ts)).
 - **Critical**: Lap times in race results are **milliseconds**; in `aiadaptation.xml` are **seconds**. Convert via `timeUtils.ts`.
-- AI times must decrease monotonically with skill level. `databaseProcessor.ts` rejects non-monotonic fits and deviations >10%.
+- AI times must decrease monotonically with skill level. `databaseProcessor.ts` rejects non-monotonic fits, deviations >10%, fits with fewer than 3 distinct AI levels, and fits that predict lap times ≤ 0 anywhere in `minAI..maxAI`.
 - `numberOfSampledRaces = 0` marks synthetically fitted entries; `> 0` marks real race data.
 
 ### Results Database Standings

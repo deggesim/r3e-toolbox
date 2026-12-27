@@ -12,6 +12,9 @@ import type {
 import { fitLinear, computeTime } from "./fitting";
 import type { Config } from "../config";
 
+/** Minimum number of distinct AI levels with data before a fit is attempted. */
+const MIN_FIT_LEVELS = 3;
+
 /**
  * Generates a linear fitting function for a track's AI lap times.
  * Uses existing sampled data (min/max AI levels) to create a linear regression model.
@@ -58,6 +61,10 @@ const trackGenerator = (
       }
     }
   }
+
+  // A line through 2 levels fits them exactly, so the deviation check below
+  // could never fail: require a third level before trusting the fit.
+  if (new Set(x).size < MIN_FIT_LEVELS) return undefined;
 
   // Linear regression: fit y = a + b*x where y is lap time and x is AI level
   // (quadratic term c is reserved for future enhancement)
@@ -109,6 +116,13 @@ const trackGenerator = (
       }
       lasttime = base;
     }
+  }
+
+  // The checks above only cover the sampled levels; the output spans
+  // config.minAI..maxAI, where a steep fit can extrapolate to lap times <= 0.
+  // `!(... > 0)` also rejects NaN.
+  for (let i = config.minAI; i <= config.maxAI; i++) {
+    if (!(generator(i) > 0)) return undefined;
   }
 
   // Accept the fit only if at most testMaxFailsPct of tested points deviate beyond threshold

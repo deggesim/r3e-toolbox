@@ -74,10 +74,15 @@ A fit is computed per track/class and **rejected** (returns `undefined`, track e
 unless all of these hold:
 
 1. `maxAI - minAI >= config.testMinAIdiffs` (default 2) — not enough spread, no fit.
+   **And** at least `MIN_FIT_LEVELS` (3) distinct AI levels with data: a line through 2 points fits
+   them exactly, so rule 3 could never fail. Since the December 2026 RaceRoom update, files hold few,
+   scattered levels and a restarted race records its aborted lap, so 2-level combos are common.
 2. **Monotonicity**: predicted lap time must *decrease* as AI level *increases*. Higher skill = faster.
    Any predicted point rising above the previous one rejects the whole fit.
 3. **Deviation**: at most `config.testMaxFailsPct` (default 10%) of sampled points may deviate from
    the prediction by more than `config.testMaxTimePct` (default 10%) of the fastest sampled lap.
+4. **Positive extrapolation**: every prediction over the output range `config.minAI`..`maxAI` must be
+   `> 0`. Rules 2–3 only see the sampled levels; a steep fit can pass them and still predict ≤ 0 s.
 
 `config.fitAll` toggles fitting every individual lap (`true`) vs the per-level average (`false`,
 default). Output predictions are generated for `config.minAI`..`config.maxAI` (default 80–120),

@@ -89,7 +89,7 @@ Optimize AI difficulty settings by analyzing your race data with statistical fit
 3. **View AI Levels**: See sampled and predicted lap times for each difficulty level
 4. **Manage Player Times**: Remove outliers or poor performances that might skew the AI fitting
 5. **Fit Data**: The app uses linear regression to predict unmeasured AI lap times
-6. **Validate**: Only monotonic (decreasing) predictions are accepted
+6. **Validate**: Only monotonic (decreasing) predictions are accepted, and a track/class needs race data at 3 or more different AI levels. Avoid restarting races: since the December 2026 RaceRoom update an aborted race is still recorded, with a slow AI average that skews the fit
 7. **Export**: Download the updated configuration file with new AI data
 
 ### Removing Player Times
