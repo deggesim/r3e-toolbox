@@ -1,3 +1,10 @@
+## [1.8.1](https://github.com/deggesim/r3e-toolbox/compare/v1.8.0...v1.8.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **fitting:** reject fits with fewer than 3 AI levels or non-positive predictions ([#25](https://github.com/deggesim/r3e-toolbox/issues/25)) ([a855563](https://github.com/deggesim/r3e-toolbox/commit/a855563e1cd2f59f61ca6686de5bb7d664a9ef37))
+
 # [1.8.0](https://github.com/deggesim/r3e-toolbox/compare/v1.7.0...v1.8.0) (2026-06-25)
 
 
