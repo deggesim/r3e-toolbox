@@ -1,3 +1,10 @@
+## [1.8.2](https://github.com/deggesim/r3e-toolbox/compare/v1.8.1...v1.8.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **results-database:** build icon list from game data instead of scraping the leaderboard ([#26](https://github.com/deggesim/r3e-toolbox/issues/26)) ([dab2bc8](https://github.com/deggesim/r3e-toolbox/commit/dab2bc8d70ace35c2ed8c58742e87e51611c1cb0))
+
 ## [1.8.1](https://github.com/deggesim/r3e-toolbox/compare/v1.8.0...v1.8.1) (2026-12-27)
 
 
