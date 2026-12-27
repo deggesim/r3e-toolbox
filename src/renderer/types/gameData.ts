@@ -56,7 +56,6 @@ export interface LeaderboardAsset {
 }
 
 export interface LeaderboardAssets {
-  sourceUrl: string;
   fetchedAt: string;
   cars: LeaderboardAsset[];
   tracks: LeaderboardAsset[];

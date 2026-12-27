@@ -150,6 +150,6 @@ Prima di iniziare qualsiasi task di sviluppo, invocare la skill corrispondente t
 1. **XML mixed arrays**: Always use `toArray()` — never assume element is array or object.
 2. **Lap time units**: ms in race results, seconds in `aiadaptation.xml`.
 3. **No `nodeIntegration`**: All Node APIs must go through IPC.
-4. **CORS for leaderboard**: The official R3E leaderboard may block fetch — `BuildResultsDatabase` has a manual HTML paste fallback.
+4. **Leaderboard icons**: The leaderboard site is a SPA, so there is no HTML to scrape. `buildLeaderboardAssets()` derives icon URLs from `gameData` ids via `store/image_redirect?id=`; a few ids return 404.
 5. **Font Awesome**: Import solid icons only from `@fortawesome/free-solid-svg-icons` (v7.2).
 6. **IPC serialization**: Functions/symbols can't go through IPC — `sanitizeForIPC()` strips them before `store:set`.

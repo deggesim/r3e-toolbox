@@ -76,8 +76,8 @@ Analyzes RaceRoom race result files and generates championship standings with vi
 
 **Features:**
 
-- **Leaderboard Icon Download**: Fetches car and track icons from the official RaceRoom leaderboard
-- **Asset Caching**: Automatically caches downloaded icons in persistent storage to avoid repeated network requests
+- **Car and Track Icons**: Builds the icon list from your game data; images come from the RaceRoom website
+- **Asset Caching**: Keeps the icon list in persistent storage across sessions
 - **Smart Cache Management**: Shows cache status (💾 Cached) and provides "Clear cache" button to reset on demand
 - **Batch Result Parsing**: Processes multiple race result files from a folder simultaneously
 - **Multi-file Server Event Import**: Import multiple dedicated-server event files in a single pick; each file becomes a separate race
@@ -87,10 +87,9 @@ Analyzes RaceRoom race result files and generates championship standings with vi
 
 **Workflow:**
 
-1. **Step 1 - Download Icons**: Click "Download and analyze" to fetch official RaceRoom assets (cars/tracks)
-   - Icons cached in persistent storage for instant reuse
-   - Manual HTML paste option if CORS blocks request
-   - Clear cache button to force refresh
+1. **Step 1 - Load Icons**: Click "Load icons" to build the car and track icon list from your game data
+   - Icon list cached in persistent storage for instant reuse
+   - Click it again after updating the game data
 
 2. **Step 2 - Select Results Folder**: Choose folder containing race result `.txt` files
    - Auto-parses all files using `r3e-data.json` game database
@@ -138,29 +137,23 @@ The toolbox implements automatic caching for leaderboard assets (icons and metad
 
 **How it works:**
 
-1. First load: `fetchLeaderboardAssetsWithCache()` downloads icons from the leaderboard
+1. "Load icons": `buildLeaderboardAssets(gameData)` lists every car and track layout with its icon URL (`https://game.raceroom.com/store/image_redirect?id=<id>&size=thumb`)
 2. Assets stored: All car and track URLs saved via Zustand store with persist middleware
-3. Subsequent loads: Data retrieved from cache instantly without network request
+3. Subsequent loads: The list is read from the store; clicking "Load icons" always rebuilds it
 4. Cache indicator: UI shows "💾 Cached" badge when data is from cache
 5. Manual clear: "Clear cache" button removes all cached assets
 
 **Technical implementation** (`src/store/leaderboardAssetsStore.ts`):
 
 - Zustand store with persist middleware using `getStorage()` adapter
-- Stores: asset URLs, icons, metadata, and fetch timestamps
-- State: `assets`, `isLoading`, `error` for UI feedback
+- Stores: car/track ids, names, icon URLs, and the build timestamp
 - Backend: electron-store (Electron) or localStorage (web)
 
 **Usage in components**:
 
 ```typescript
-// Automatically use cache (or fetch if not available)
-const assets = await fetchLeaderboardAssetsWithCache();
-
-// Or force refresh from leaderboard
-const freshAssets = await fetchLeaderboardAssetsWithCache({
-  forceRefresh: true,
-});
+// Build the list from game data and store it
+setAssets(buildLeaderboardAssets(gameData));
 
 // Direct store access in React components
 const cachedAssets = useLeaderboardAssetsStore((state) => state.assets);
@@ -463,7 +456,7 @@ src/
 │   ├── fitting.ts                # Linear/parabolic regression functions
 │   ├── timeUtils.ts              # Lap time computations
 │   ├── xmlBuilder.ts             # Reconstruct aiadaptation.xml
-│   ├── leaderboardAssets.ts      # Fetch icons from RaceRoom leaderboard
+│   ├── leaderboardAssets.ts      # Build icon list from game data
 │   ├── raceResultParser.ts       # Parse race result files
 │   ├── htmlGenerator.ts          # Generate championship standings HTML
 │   ├── assetConverter.ts         # Convert assets for HTML export
@@ -571,8 +564,7 @@ package.json                  # Dependencies & scripts
 1. Navigate to "Build Results Database" tool
 
 2. **Step 1 - Get Icons** (first time only):
-   - Click "Download and analyze"
-   - Wait for leaderboard assets to load (auto-cached in persistent storage)
+   - Click "Load icons" (auto-cached in persistent storage)
    - Badge shows "💾 Cached" on subsequent visits
 
 3. **Step 2 - Select Results**:
@@ -700,9 +692,9 @@ package.json                  # Dependencies & scripts
 
 | Issue                           | Cause                             | Solution                                             |
 | ------------------------------- | --------------------------------- | ---------------------------------------------------- |
-| CORS error fetching leaderboard | Browser security blocking request | Paste HTML manually (instructions in UI)             |
+| Some icons missing              | RaceRoom has no image for that id | Nothing to do: a few contents have no icon online    |
 | Icons not showing in cache      | Persist middleware not saving     | Check DevTools > Application > Storage for cache key |
-| Cache badge shows wrong status  | State sync issue                  | Click "Clear cache" and re-download                  |
+| Cache badge shows wrong status  | State sync issue                  | Click "Clear cache", then "Load icons"               |
 | Result files not parsing        | Unknown track/class in r3e-data   | Update `r3e-data.json` from primer tool              |
 | HTML preview not loading        | Browser blocked iframe            | Export and open HTML file directly                   |
 | Missing championship alias      | Field left empty                  | Enter name in Step 3 before export                   |

@@ -119,15 +119,14 @@ Automatic updates are handled in the Electron main process with `electron-update
 
 ### Asset Caching System (Build Results)
 
-Leaderboard icons fetched once → cached in persistent storage → reused across sessions:
+Icon list built from `gameData` ids → cached in persistent storage → reused across sessions:
 
 ```typescript
 // src/utils/leaderboardAssets.ts
-const assets = await fetchLeaderboardAssetsWithCache(); // auto-cache
-const assets = await fetchLeaderboardAssetsWithCache({ forceRefresh: true }); // bypass
+setAssets(buildLeaderboardAssets(gameData));
 ```
 
-**Cache key**: `r3e-toolbox-leaderboard-assets` stored via electron-store (Electron) or localStorage (web). See [ASSET_CACHING.md](ASSET_CACHING.md) for flow diagram.
+**Cache key**: `r3e-toolbox-leaderboard-assets` stored via electron-store (Electron) or localStorage (web). See [ASSET_CACHING.md](ASSET_CACHING.md).
 
 ### UI/UX Features
 
@@ -178,7 +177,7 @@ Each utility is self-contained:
 - `xmlParser.ts` / `xmlBuilder.ts`: Parse/generate R3E XML
 - `jsonParser.ts`: Parse race result files (JSON or TXT)
 - `databaseProcessor.ts`: Apply fitting to parsed database
-- `leaderboardAssets.ts`: Fetch/cache icons from official leaderboard
+- `leaderboardAssets.ts`: Build car/track icon URLs from game data
 - `standingsCalculator.ts`: Points system logic
 - `htmlGenerator.ts`: Export championship standings
 
@@ -485,7 +484,7 @@ Not sure what changed?
 2. **Lap Time Units**: Milliseconds in race results, seconds in `aiadaptation.xml` (convert via `timeUtils.ts`)
 3. **Electron Context Isolation**: No `nodeIntegration`—all Node APIs must go through IPC ([electron/main.mjs](electron/main.mjs))
 4. **Storage Limits**: Asset cache can grow large (electron-store has no limits, localStorage has 5-10MB)—implement `clearAssets()` button in UI
-5. **CORS for Leaderboard**: Official R3E leaderboard may block fetch—fallback to manual HTML paste (see BuildResultsDatabase component)
+5. **Leaderboard icons**: The leaderboard site is a SPA (nothing to scrape)—icon URLs are derived from game data ids
 6. **Font Awesome Icons**: Icons are SVG solid only—v7.1 icons library used throughout. Import from `@fortawesome/free-solid-svg-icons`
 
 ## Testing Approach

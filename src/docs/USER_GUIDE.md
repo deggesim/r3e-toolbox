@@ -156,18 +156,18 @@ You have a race session file where drivers' qualification times are missing or s
 
 ## 3. Build Results Database
 
-Generate professional championship standings with car and track icons from official RaceRoom leaderboard.
+Generate professional championship standings with car and track icons from the RaceRoom website.
 
 > **Note**: Championship standings logic is inspired by the [r3e-open-championship](https://github.com/pixeljetstream/r3e-open-championship) project by pixeljetstream.
 
 ### How It Works
 
-#### Step 1: Download Assets
+#### Step 1: Load Icons
 
-- Click **"Download and analyze"** to fetch official assets (car icons, track images)
-- Icons are cached in persistent storage for faster future use
+- Click **"Load icons"** to build the car and track icon list from your game data
+- The list is cached in persistent storage for future use
 - Shows "💾 Cached" indicator when data is already available
-- Use "Clear cache" to force a fresh download
+- Click "Load icons" again after updating the game data
 
 #### Step 2: Select Results Folder
 
@@ -330,9 +330,10 @@ Configure how the app behaves and tune statistical fitting parameters.
 
 ### Icons not appearing in championship
 
-- Click "Clear cache" in Build Results Database
-- Try "Download and analyze" again
-- If CORS error persists, use manual HTML paste option
+- Click "Load icons" in Build Results Database
+- For championships already saved, run the database refresh in Results Database
+- Check your internet connection: images are loaded from the RaceRoom website
+- A few recent contents may have no image on the RaceRoom website
 
 ### AI fitting rejected as invalid
 
