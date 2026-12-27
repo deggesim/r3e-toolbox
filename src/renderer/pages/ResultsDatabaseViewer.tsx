@@ -326,7 +326,7 @@ const ResultsDatabaseViewer = () => {
       if (!leaderboardAssets || leaderboardAssets.cars.length === 0) {
         addLog(
           "warning",
-          "No leaderboard assets available. Download assets first from Build Results Database.",
+          "No leaderboard assets available. Load icons first from Build Results Database.",
           faExclamationTriangle,
         );
         return;

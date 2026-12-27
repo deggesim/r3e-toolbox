@@ -17,7 +17,6 @@ import {
   Row,
   Spinner,
 } from "react-bootstrap";
-import { Link } from "react-router-dom";
 import SectionTitle from "../components/SectionTitle";
 import { useResolveCarInfo } from "../hooks/useResolveCarInfo";
 import { useChampionshipStore } from "../store/championshipStore";
@@ -26,10 +25,7 @@ import { useLeaderboardAssetsStore } from "../store/leaderboardAssetsStore";
 import { useProcessingLogStore } from "../store/processingLogStore";
 import type { ChampionshipEntry, ParsedRace } from "../types/raceResults";
 import type { LeaderboardAssets } from "../types/gameData";
-import {
-  fetchLeaderboardAssets,
-  fetchLeaderboardAssetsWithCache,
-} from "../utils/leaderboardAssets";
+import { buildLeaderboardAssets } from "../utils/leaderboardAssets";
 import { parseResultFiles } from "../utils/raceResultParser";
 import {
   extractServerEventAlias,
@@ -150,10 +146,6 @@ const AssetLists = ({ assets }: { readonly assets: LeaderboardAssets }) => {
 
 const BuildResultsDatabase = () => {
   const gameData = useGameDataStore((state) => state.gameData);
-  const [assets, setAssets] = useState<LeaderboardAssets | null>(null);
-  const [isLoadingAssets, setIsLoadingAssets] = useState(false);
-  const [assetsError, setAssetsError] = useState<string | null>(null);
-  const [htmlOverride, setHtmlOverride] = useState("");
   const [resultFiles, setResultFiles] = useState<File[]>([]);
   const [championshipAlias, setChampionshipAlias] = useState("");
   const [parsedRaces, setParsedRaces] = useState<ParsedRace[]>([]);
@@ -169,8 +161,8 @@ const BuildResultsDatabase = () => {
   const [serverEventFiles, setServerEventFiles] = useState<File[]>([]);
   const addLog = useProcessingLogStore((state) => state.addLog);
 
-  // Use store to read cached assets
-  const cachedAssets = useLeaderboardAssetsStore((state) => state.assets);
+  const assets = useLeaderboardAssetsStore((state) => state.assets);
+  const setAssets = useLeaderboardAssetsStore((state) => state.setAssets);
   const clearAssets = useLeaderboardAssetsStore((state) => state.clearAssets);
   const championships = useChampionshipStore((state) => state.championships);
   const addOrUpdateChampionship = useChampionshipStore(
@@ -182,13 +174,6 @@ const BuildResultsDatabase = () => {
     resultFiles.length === 0
       ? "No files selected"
       : `${resultFiles.length} result file${resultFiles.length > 1 ? "s" : ""} selected`;
-
-  // Initialize assets from cache on component mount
-  useEffect(() => {
-    if (cachedAssets) {
-      setAssets(cachedAssets);
-    }
-  }, [cachedAssets]);
 
   // Prefill championship alias using the first class name, falling back to vehicle
   useEffect(() => {
@@ -210,33 +195,8 @@ const BuildResultsDatabase = () => {
     }
   }, [championshipAlias, parsedRaces]);
 
-  const handleAssetsDownload = async () => {
-    setIsLoadingAssets(true);
-    setAssetsError(null);
-    try {
-      // If HTML override is provided, always fetch directly
-      if (htmlOverride.trim()) {
-        const data = await fetchLeaderboardAssets({
-          htmlOverride: htmlOverride.trim(),
-        });
-        setAssets(data);
-        // Manually save to store when using HTML override
-        useLeaderboardAssetsStore.getState().setAssets(data);
-      } else {
-        // Use cache-aware fetch (already saves to store)
-        const data = await fetchLeaderboardAssetsWithCache({
-          forceRefresh: false,
-        });
-        setAssets(data);
-      }
-    } catch (error) {
-      setAssets(null);
-      setAssetsError(
-        error instanceof Error ? error.message : "Error during download",
-      );
-    } finally {
-      setIsLoadingAssets(false);
-    }
+  const handleLoadIcons = () => {
+    if (gameData) setAssets(buildLeaderboardAssets(gameData));
   };
 
   const onFilesSelected = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -508,68 +468,22 @@ const BuildResultsDatabase = () => {
           Build Results Database
         </Card.Header>
         <Card.Body className="p-4">
-          <SectionTitle label="Step 1 · Download leaderboard icons" />
+          <SectionTitle label="Step 1 · Load car and track icons" />
           <Row className="g-3 align-items-start">
             <Col lg={7}>
               <p className="text-white-50 mb-3">
-                Downloads the leaderboard page from
-                <Link
-                  to="https://game.raceroom.com/leaderboard"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-white ms-1"
-                >
-                  https://game.raceroom.com/leaderboard
-                </Link>
-                , parses it to collect the latest car and track icon URLs, and
-                stores them for reuse. If the request is blocked by CORS, paste
-                the page HTML below and run the analysis again.
+                Builds the car and track icon list from your game data and stores
+                it for reuse. Images are loaded from the RaceRoom website. Load
+                them again after updating the game data.
               </p>
               <div className="d-flex gap-2 mb-3">
-                <Button
-                  variant="primary"
-                  onClick={handleAssetsDownload}
-                  disabled={isLoadingAssets}
-                >
-                  {isLoadingAssets ? (
-                    <>
-                      <Spinner animation="border" size="sm" className="me-2" />
-                      Analyzing page...
-                    </>
-                  ) : (
-                    "Download and analyze"
-                  )}
+                <Button variant="primary" onClick={handleLoadIcons}>
+                  Load icons
                 </Button>
-                <Button
-                  variant="warning"
-                  onClick={() => {
-                    setHtmlOverride("");
-                    setAssets(null);
-                    setAssetsError(null);
-                    clearAssets();
-                  }}
-                  disabled={isLoadingAssets}
-                >
+                <Button variant="warning" onClick={clearAssets}>
                   Clear cache
                 </Button>
               </div>
-              <Form.Group className="mb-3" controlId="htmlOverride">
-                <Form.Label className="text-white">
-                  Manual HTML (optional)
-                </Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={4}
-                  placeholder="Paste the source HTML from https://game.raceroom.com/leaderboard if direct download is blocked"
-                  value={htmlOverride}
-                  onChange={(e) => setHtmlOverride(e.target.value)}
-                />
-              </Form.Group>
-              {assetsError && (
-                <Alert variant="danger" className="mb-3">
-                  {assetsError}
-                </Alert>
-              )}
             </Col>
             <Col lg={5}>
               <Card bg="secondary" text="white" className="h-100">
@@ -584,21 +498,9 @@ const BuildResultsDatabase = () => {
                         </small>
                       </div>
                       <div className="mb-2">
-                        <Badge
-                          bg={cachedAssets ? "success" : "info"}
-                          className="py-1 px-2"
-                        >
-                          {cachedAssets ? (
-                            <>
-                              <FontAwesomeIcon
-                                icon={faDatabase}
-                                className="me-2"
-                              />
-                              Cached
-                            </>
-                          ) : (
-                            "Fresh"
-                          )}
+                        <Badge bg="success" className="py-1 px-2">
+                          <FontAwesomeIcon icon={faDatabase} className="me-2" />
+                          Cached
                         </Badge>
                       </div>
                       <div className="d-flex gap-3 mb-2">
@@ -612,7 +514,7 @@ const BuildResultsDatabase = () => {
                     </>
                   ) : (
                     <p className="text-white-50 m-0">
-                      No assets loaded. Start the download or paste the HTML.
+                      No assets loaded. Click &quot;Load icons&quot; to start.
                     </p>
                   )}
                 </Card.Body>
